@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'notifications.dart';
 import 'player.dart';
 import 'repository.dart';
 import 'screens/home_screen.dart';
@@ -20,12 +21,23 @@ Future<void> main() async {
       androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.audio',
       androidNotificationChannelName: 'Music',
       androidNotificationOngoing: true,
+      androidNotificationIcon: 'drawable/ic_stat_music',
     );
   } catch (_) {}
   SystemChrome.setSystemUIOverlayStyle(lightStatusBar);
+  PlayerService.instance.onBackgroundDenied = () => messengerKey.currentState?.showSnackBar(
+        const SnackBar(
+          content: Text("Music won't play in the background unless you allow notifications."),
+          duration: Duration(seconds: 8),
+          action: SnackBarAction(label: 'Allow', onPressed: Notifications.openSettings),
+        ),
+      );
   SongRepository.instance.init();
   runApp(const NcsApp());
 }
+
+/// Shows messages on top of whatever screen is open.
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class NcsApp extends StatelessWidget {
   const NcsApp({super.key});
@@ -35,6 +47,7 @@ class NcsApp extends StatelessWidget {
     return MaterialApp(
       title: 'Nepali Christian Songs',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
       theme: buildTheme(),
       home: const HomeShell(),
     );
@@ -49,8 +62,30 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final ps = PlayerService.instance;
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      ps.appHidden(); // no notifications allowed: music stops when the app is not on screen
+    } else if (state == AppLifecycleState.resumed) {
+      ps.refreshBackground(); // maybe turned on in the phone's settings
+    }
+  }
 
   void _goTo(int i) => setState(() => _tab = i);
 
