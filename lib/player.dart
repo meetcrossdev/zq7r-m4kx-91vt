@@ -12,6 +12,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
 import 'config.dart';
+import 'diagnostics.dart';
 import 'models.dart';
 import 'notifications.dart';
 
@@ -57,6 +58,7 @@ class PlayerService extends ChangeNotifier {
     backgroundAllowed = await Notifications.enabled();
     player.playerStateStream.listen((_) => notifyListeners());
     player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
+      Diagnostics.playbackError = '$e';
       error = 'The music stopped. Please check your internet.';
       notifyListeners();
     });
@@ -156,8 +158,9 @@ class PlayerService extends ChangeNotifier {
       }
       try {
         await player.setAudioSource(source);
-      } catch (_) {
+      } catch (e) {
         if (source is! LockCachingAudioSource) rethrow;
+        Diagnostics.saveWhilePlaying = '$e';
         // saving while playing did not work on this phone: just play it online
         await _dlSub?.cancel();
         _dlSub = null;
@@ -166,7 +169,8 @@ class PlayerService extends ChangeNotifier {
       loadingSong = false;
       notifyListeners();
       unawaited(player.play());
-    } catch (_) {
+    } catch (e) {
+      Diagnostics.playbackError = '$e';
       loadingSong = false;
       error = currentSaved
           ? 'Could not play this song.'

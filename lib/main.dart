@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
 import 'package:just_audio_background/just_audio_background.dart';
 
+import 'diagnostics.dart';
 import 'notifications.dart';
 import 'player.dart';
 import 'repository.dart';
@@ -15,15 +16,7 @@ import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    // music keeps playing with the screen off, with controls on the lock screen
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.audio',
-      androidNotificationChannelName: 'Music',
-      androidNotificationOngoing: true,
-      androidNotificationIcon: 'drawable/ic_stat_music',
-    );
-  } catch (_) {}
+  await _initBackgroundAudio();
   SystemChrome.setSystemUIOverlayStyle(lightStatusBar);
   PlayerService.instance.onBackgroundDenied = () => messengerKey.currentState?.showSnackBar(
         const SnackBar(
@@ -34,6 +27,33 @@ Future<void> main() async {
       );
   SongRepository.instance.init();
   runApp(const NcsApp());
+}
+
+/// Music keeps playing with the screen off, with controls in the notification bar
+/// and on the lock screen. If the full setup fails, a simpler one is tried; what
+/// happened is shown in More > About.
+Future<void> _initBackgroundAudio() async {
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.audio',
+      androidNotificationChannelName: 'Music',
+      androidNotificationOngoing: true,
+      androidNotificationIcon: 'drawable/ic_stat_music',
+    ).timeout(const Duration(seconds: 12));
+    Diagnostics.backgroundPlayer = 'OK';
+    return;
+  } catch (e) {
+    Diagnostics.backgroundPlayer = 'Setup 1 failed: $e';
+  }
+  try {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.music',
+      androidNotificationChannelName: 'Music',
+    ).timeout(const Duration(seconds: 12));
+    Diagnostics.backgroundPlayer += '\nSetup 2: OK';
+  } catch (e) {
+    Diagnostics.backgroundPlayer += '\nSetup 2 failed: $e';
+  }
 }
 
 /// Shows messages on top of whatever screen is open.

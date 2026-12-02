@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../diagnostics.dart';
 import '../player.dart';
 import '../repository.dart';
 import '../theme.dart';
@@ -118,6 +119,17 @@ class MoreScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       Text('Test build #$kBuild', style: const TextStyle(color: NcColors.muted, fontSize: 12.5)),
+                      const SizedBox(height: 8),
+                      ListenableBuilder(
+                        listenable: PlayerService.instance,
+                        builder: (context, _) => SelectableText(
+                        'Background player: ${Diagnostics.backgroundPlayer}'
+                        '\nNotifications allowed: ${PlayerService.instance.backgroundAllowed ? 'yes' : 'no'}'
+                        '${Diagnostics.saveWhilePlaying == null ? '' : '\nSave while playing: ${Diagnostics.saveWhilePlaying}'}'
+                        '${Diagnostics.playbackError == null ? '' : '\nPlayer error: ${Diagnostics.playbackError}'}',
+                        style: const TextStyle(color: NcColors.muted, fontSize: 12, height: 1.4),
+                      ),
+                      ),
                     ],
                   ),
                 ),
