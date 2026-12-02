@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../player.dart';
 import '../repository.dart';
 import '../theme.dart';
 
@@ -40,7 +41,7 @@ class MoreScreen extends StatelessWidget {
                 ),
               ),
               _Card(
-                title: 'Songs on this phone',
+                title: 'Songs',
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
                   child: Column(
@@ -79,6 +80,7 @@ class MoreScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const _Card(title: 'Music without internet', child: _SavedMusic()),
               _Card(
                 title: 'Lyrics text size',
                 child: Padding(
@@ -154,6 +156,62 @@ class _Card extends StatelessWidget {
           ),
           child,
         ],
+      ),
+    );
+  }
+}
+
+class _SavedMusic extends StatelessWidget {
+  const _SavedMusic();
+
+  @override
+  Widget build(BuildContext context) {
+    final ps = PlayerService.instance;
+    return ListenableBuilder(
+      listenable: ps,
+      builder: (context, _) => FutureBuilder<(int, int)>(
+        future: ps.savedInfo(),
+        builder: (context, snap) {
+          final (n, bytes) = snap.data ?? (0, 0);
+          final mb = (bytes / (1024 * 1024)).toStringAsFixed(1);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(n == 0 ? 'No songs yet.' : '$n songs · $mb MB',
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: NcColors.ink)),
+                const SizedBox(height: 4),
+                const Text(
+                  'A song plays without internet after you play it once.',
+                  style: TextStyle(color: NcColors.muted, fontSize: 12.5, height: 1.35),
+                ),
+                if (n > 0) ...[
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('Free up space?'),
+                          content: Text('This removes the music of $n songs ($mb MB). '
+                              'They will play again when you are online.'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Remove')),
+                          ],
+                        ),
+                      );
+                      if (ok == true) await ps.clearSaved();
+                    },
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Free up space'),
+                  ),
+                ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }

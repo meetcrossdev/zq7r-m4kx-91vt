@@ -248,19 +248,19 @@ class _FirstDownload extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(failed ? Icons.wifi_off_rounded : Icons.cloud_download_outlined, size: 48, color: NcColors.violet),
+          Icon(failed ? Icons.wifi_off_rounded : Icons.music_note_rounded, size: 48, color: NcColors.violet),
           const SizedBox(height: 14),
-          Text(failed ? 'Could not download the songs' : 'Getting the songs ready…',
+          Text(failed ? 'Could not load the songs' : 'Loading songs…',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: NcColors.ink)),
-          const SizedBox(height: 6),
-          Text(
-            failed
-                ? '${repo.error}\nThe first time, the app needs internet once to save all lyrics on your phone (about 1 MB).'
-                : 'All lyrics are saved on your phone once (about 1 MB), so you can read them without internet.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: NcColors.muted, height: 1.4),
-          ),
+          if (failed) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Please check your internet connection and try again.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: NcColors.muted, height: 1.4),
+            ),
+          ],
           const SizedBox(height: 18),
           if (failed)
             FilledButton.icon(onPressed: () => repo.sync(), icon: const Icon(Icons.refresh), label: const Text('Try again'))
