@@ -1,15 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart' show ProcessingState;
+import 'package:just_audio_background/just_audio_background.dart';
 
+import 'player.dart';
 import 'repository.dart';
 import 'screens/home_screen.dart';
 import 'screens/more_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/song_screen.dart';
 import 'screens/top_screen.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    // music keeps playing with the screen off, with controls on the lock screen
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.audio',
+      androidNotificationChannelName: 'Music',
+      androidNotificationOngoing: true,
+    );
+  } catch (_) {}
   SystemChrome.setSystemUIOverlayStyle(lightStatusBar);
   SongRepository.instance.init();
   runApp(const NcsApp());
@@ -59,17 +71,101 @@ class _HomeShellState extends State<HomeShell> {
             const MoreScreen(),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: _goTo,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.search), selectedIcon: Icon(Icons.search), label: 'Search'),
-            NavigationDestination(icon: Icon(Icons.trending_up), selectedIcon: Icon(Icons.trending_up), label: 'Top Views'),
-            NavigationDestination(icon: Icon(Icons.menu), selectedIcon: Icon(Icons.menu), label: 'More'),
+        bottomNavigationBar: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const MiniPlayer(),
+            NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _goTo,
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
+                NavigationDestination(icon: Icon(Icons.search), selectedIcon: Icon(Icons.search), label: 'Search'),
+                NavigationDestination(icon: Icon(Icons.trending_up), selectedIcon: Icon(Icons.trending_up), label: 'Top Views'),
+                NavigationDestination(icon: Icon(Icons.menu), selectedIcon: Icon(Icons.menu), label: 'More'),
+              ],
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Small player above the tabs while a song is playing.
+class MiniPlayer extends StatelessWidget {
+  const MiniPlayer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ps = PlayerService.instance;
+    return ListenableBuilder(
+      listenable: ps,
+      builder: (context, _) {
+        final d = ps.current;
+        if (d == null) return const SizedBox.shrink();
+        final playing = ps.player.playing && ps.player.processingState != ProcessingState.completed;
+        return Material(
+          color: NcColors.deep,
+          child: InkWell(
+            onTap: () {
+              if (SongRepository.instance.detail(d.song.id) == null) return;
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => SongScreen(songId: d.song.id)));
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StreamBuilder<Duration>(
+                  stream: ps.player.positionStream,
+                  builder: (context, snap) {
+                    final total = ps.player.duration?.inMilliseconds ?? 0;
+                    final pos = snap.data?.inMilliseconds ?? 0;
+                    return LinearProgressIndicator(
+                      value: total > 0 ? (pos / total).clamp(0.0, 1.0).toDouble() : 0.0,
+                      minHeight: 2,
+                      backgroundColor: Colors.white12,
+                      color: NcColors.gold,
+                    );
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.music_note_rounded, color: NcColors.gold, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(d.song.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                      ),
+                      if (ps.loadingSong)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                              width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                        )
+                      else
+                        IconButton(
+                          color: Colors.white,
+                          icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                          onPressed: () => playing ? ps.pause() : ps.play(d, ps.currentLang!),
+                        ),
+                      IconButton(
+                        color: Colors.white70,
+                        tooltip: 'Close',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: ps.stop,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
