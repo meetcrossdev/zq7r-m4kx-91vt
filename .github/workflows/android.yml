@@ -1,6 +1,12 @@
 # Builds an installable Android test app on every push to main.
 # Download it from the "Releases" page of this repository (Test build #N),
 # or from the run's "Artifacts" in the Actions tab.
+#
+# Secrets used (repo -> Settings -> Secrets and variables -> Actions):
+#   NCS_API_KEY                 app key for the website API
+#   ANDROID_KEYSTORE_BASE64     signing key (base64), so every build installs over the last one
+#   ANDROID_KEYSTORE_PASSWORD   ANDROID_KEY_ALIAS   ANDROID_KEY_PASSWORD
+# If a build fails, the error is posted as an issue ("Build #N failed") so it can be fixed.
 name: Android test build
 
 on:
@@ -9,11 +15,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write          # to save the generated android/ios folders (first run) and publish test releases
+  contents: write          # save generated folders (first run) and publish test releases
+  issues: write            # report build errors as an issue
 
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  API_BASE: https://new.nepalichristiansongs.net/songs/
 
 jobs:
   build:
@@ -33,22 +43,16 @@ jobs:
           cache: true
 
       - name: Flutter version
-        run: flutter --version
+        run: |
+          mkdir -p build-logs
+          flutter --version | tee build-logs/0-flutter-version.log
 
-      # First run only: create the standard Android / iOS project folders with the real
-      # Flutter tool, set the app name, and save them to the repository.
+      # First run only: create the standard Android / iOS project folders.
       - name: Create platform folders (first run only)
         run: |
           if [ ! -d android ]; then
             flutter create --org com.meetcross --project-name nepalichristiansongs --platforms android,ios .
             sed -i 's/android:label="[^"]*"/android:label="Nepali Christian Songs"/' android/app/src/main/AndroidManifest.xml
-            python3 - <<'PY'
-          import re, pathlib
-          p = pathlib.Path('ios/Runner/Info.plist')
-          s = p.read_text()
-          s = re.sub(r'(<key>CFBundleDisplayName</key>\s*<string>)[^<]*(</string>)', r'\1Nepali Christian Songs\2', s)
-          p.write_text(s)
-          PY
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add android ios .metadata
@@ -59,19 +63,46 @@ jobs:
           fi
 
       - name: Get packages
-        run: flutter pub get
+        run: |
+          set -o pipefail
+          flutter pub get 2>&1 | tee build-logs/1-pub-get.log
 
       - name: Check the code
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee build-logs/2-analyze.log
 
       - name: Run tests
-        run: flutter test
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee build-logs/3-test.log
+
+      - name: Set up signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > android/app/upload.jks
+            printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$KSP" "$KA" "$KP" > android/key.properties
+            echo "Release signing key ready"
+          else
+            echo "::warning::No signing key secret - this build uses a temporary key and will not install over the previous one"
+          fi
 
       - name: Build APK
+        env:
+          NCS_API_KEY: ${{ secrets.NCS_API_KEY }}
         run: |
+          set -o pipefail
+          if [ -z "$NCS_API_KEY" ]; then echo "::warning::NCS_API_KEY secret is missing - the app cannot load songs"; fi
           flutter build apk --release \
             --build-number=${{ github.run_number }} \
-            --dart-define=BUILD=${{ github.run_number }}
+            --dart-define=BUILD=${{ github.run_number }} \
+            --dart-define=API_BASE=$API_BASE \
+            --dart-define=API_KEY="$NCS_API_KEY" 2>&1 | tee build-logs/4-build.log
           cp build/app/outputs/flutter-apk/app-release.apk NepaliChristianSongs-test-${{ github.run_number }}.apk
 
       - name: Save as artifact
@@ -91,3 +122,24 @@ jobs:
           body: |
             Android test build #${{ github.run_number }} from commit ${{ github.sha }}.
             Install: open this page on your Android phone, tap the .apk below, and allow "install from this source" the first time.
+
+      - name: Report the error as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Build #${{ github.run_number }} failed (commit ${{ github.sha }})."
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            for f in build-logs/*.log; do
+              [ -f "$f" ] || continue
+              echo; echo "### $f"; echo '```'
+              grep -E "error|Error|ERROR|FAILED|Exception|warning •|info •" "$f" | grep -v "^\s*$" | tail -n 60
+              echo "--- last lines ---"
+              tail -n 40 "$f"
+              echo '```'
+            done
+          } > report.md
+          head -c 60000 report.md > report-short.md
+          gh issue create --title "Build #${{ github.run_number }} failed" --body-file report-short.md --label build-failure \
+            || gh issue create --title "Build #${{ github.run_number }} failed" --body-file report-short.md
