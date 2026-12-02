@@ -1,0 +1,208 @@
+/// Music player: one song at a time, keeps playing in the background with
+/// lock-screen / notification controls. The mp3 is kept on the phone the first
+/// time it is played, so the next time it plays without internet.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
+
+import 'config.dart';
+import 'models.dart';
+
+class PlayerService extends ChangeNotifier {
+  PlayerService._();
+  static final PlayerService instance = PlayerService._();
+
+  final AudioPlayer player = AudioPlayer();
+
+  SongDetail? current;
+  String? currentLang;
+  String? error;
+  bool loadingSong = false;
+
+  /// true when the current song's mp3 is kept on the phone
+  bool currentSaved = false;
+
+  Directory? _dir;
+  StreamSubscription<double>? _dlSub;
+
+  Future<void> init(Directory base) async {
+    final d = Directory('${base.path}/mp3');
+    await d.create(recursive: true);
+    _dir = d;
+    player.playerStateStream.listen((_) => notifyListeners());
+    player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
+      error = 'The music stopped. Please check your internet.';
+      notifyListeners();
+    });
+  }
+
+  bool isCurrent(String lang, String id) => current?.song.id == id && currentLang == lang;
+
+  File? cacheFile(String lang, String id) {
+    final dir = _dir;
+    if (dir == null) return null;
+    return File('${dir.path}/${_fileName(lang, id)}');
+  }
+
+  bool isSaved(String lang, String id) => cacheFile(lang, id)?.existsSync() ?? false;
+
+  /// Load [d] (if it is not already loaded) and start playing.
+  Future<void> play(SongDetail d, String lang) async {
+    if (isCurrent(lang, d.song.id) && !loadingSong && error == null) {
+      if (player.processingState == ProcessingState.completed) await player.seek(Duration.zero);
+      unawaited(player.play());
+      return;
+    }
+    final path = d.mp3Path;
+    if (path == null || path.isEmpty) return;
+
+    await _dlSub?.cancel();
+    _dlSub = null;
+    current = d;
+    currentLang = lang;
+    error = null;
+    loadingSong = true;
+    final file = cacheFile(lang, d.song.id);
+    currentSaved = file?.existsSync() ?? false;
+    notifyListeners();
+
+    final tag = MediaItem(
+      id: '$lang/${d.song.id}',
+      title: d.song.title,
+      artist: d.song.credits.isNotEmpty ? d.song.credits : 'Nepali Christian Songs',
+      album: d.song.code.isNotEmpty ? '${d.song.kind} ${d.song.number}' : 'Nepali Christian Songs',
+    );
+    try {
+      final AudioSource source;
+      if (currentSaved) {
+        source = AudioSource.file(file!.path, tag: tag);
+      } else {
+        final url = Uri.parse('$kSiteBase$path');
+        if (file != null) {
+          final caching = LockCachingAudioSource(url, cacheFile: file, tag: tag);
+          _dlSub = caching.downloadProgressStream.listen((p) {
+            if (p >= 1.0 && !currentSaved && isCurrent(lang, d.song.id)) {
+              currentSaved = true;
+              notifyListeners();
+            }
+          }, onError: (Object _) {});
+          source = caching;
+        } else {
+          source = AudioSource.uri(url, tag: tag);
+        }
+      }
+      try {
+        await player.setAudioSource(source);
+      } catch (_) {
+        if (source is! LockCachingAudioSource) rethrow;
+        // saving while playing did not work on this phone: just play it online
+        await _dlSub?.cancel();
+        _dlSub = null;
+        await player.setAudioSource(AudioSource.uri(Uri.parse('$kSiteBase$path'), tag: tag));
+      }
+      loadingSong = false;
+      notifyListeners();
+      unawaited(player.play());
+    } catch (_) {
+      loadingSong = false;
+      error = currentSaved
+          ? 'Could not play this song.'
+          : 'No internet. This song\'s music plays without internet after you play it once online.';
+      notifyListeners();
+    }
+  }
+
+  void pause() => player.pause();
+
+  Future<void> seekSeconds(double s) => player.seek(Duration(milliseconds: (s * 1000).round()));
+
+  /// Stop and hide the mini player.
+  Future<void> stop() async {
+    await _dlSub?.cancel();
+    _dlSub = null;
+    await player.stop();
+    current = null;
+    currentLang = null;
+    error = null;
+    loadingSong = false;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ saved music
+
+  /// Remove saved music of songs that are gone from the website (or not mp3 any more).
+  Future<void> cleanup(String lang, Iterable<Song> songs) async {
+    final dir = _dir;
+    if (dir == null) return;
+    final keep = {for (final s in songs) if (s.mp3) _fileName(lang, s.id)};
+    if (isCurrent(lang, current?.song.id ?? '')) keep.add(_fileName(lang, current!.song.id));
+    try {
+      await for (final e in dir.list()) {
+        if (e is! File) continue;
+        final name = e.uri.pathSegments.last;
+        if (!name.startsWith('${lang}_')) continue;
+        final base = name.replaceFirst(RegExp(r'\.(part|mime)$'), '');
+        if (!keep.contains(base)) await e.delete();
+      }
+    } catch (_) {}
+  }
+
+  /// (number of songs, bytes) of music kept on the phone
+  Future<(int, int)> savedInfo() async {
+    final dir = _dir;
+    if (dir == null) return (0, 0);
+    var n = 0, bytes = 0;
+    try {
+      await for (final e in dir.list()) {
+        if (e is File && e.path.endsWith('.mp3')) {
+          n++;
+          bytes += await e.length();
+        }
+      }
+    } catch (_) {}
+    return (n, bytes);
+  }
+
+  /// Delete all saved music (except the song playing now).
+  Future<void> clearSaved() async {
+    final dir = _dir;
+    if (dir == null) return;
+    final playing = current == null ? null : _fileName(currentLang!, current!.song.id);
+    try {
+      await for (final e in dir.list()) {
+        if (e is! File) continue;
+        final name = e.uri.pathSegments.last;
+        if (playing != null && name.startsWith(playing)) continue;
+        await e.delete();
+      }
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  static String _fileName(String lang, String id) {
+    var safe = id.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+    if (safe.length > 60) safe = safe.substring(0, 60);
+    return '${lang}_${safe}_${_fnv(id)}.mp3';
+  }
+
+  /// stable short hash so two song names never share a file
+  static String _fnv(String s) {
+    var h = 0x811c9dc5;
+    for (final c in s.codeUnits) {
+      h ^= c;
+      h = (h * 0x01000193) & 0xffffffff;
+    }
+    return h.toRadixString(16);
+  }
+}
+
+String formatTime(Duration d) {
+  final m = d.inMinutes;
+  final s = d.inSeconds % 60;
+  return '$m:${s.toString().padLeft(2, '0')}';
+}

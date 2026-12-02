@@ -1,5 +1,6 @@
 package com.meetcross.nepalichristiansongs
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+// AudioServiceActivity (instead of FlutterActivity) lets the music keep playing in the background.
+class MainActivity : AudioServiceActivity()

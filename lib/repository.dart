@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'api.dart';
 import 'config.dart';
 import 'models.dart';
+import 'player.dart';
 
 /// runs in a background isolate (the song book is a few MB of JSON)
 Bundle _parseBundle(String text) => Bundle.fromJsonString(text);
@@ -39,6 +40,7 @@ class SongRepository extends ChangeNotifier {
 
   Future<void> init() async {
     _dir = await getApplicationSupportDirectory();
+    await PlayerService.instance.init(_dir);
     await _loadSettings();
     await _loadLocal();
     sync();
@@ -123,6 +125,8 @@ class SongRepository extends ChangeNotifier {
           await tmp.rename(_bundleFile.path);
           bundle = parsed;
           _etag = dl.etag;
+          // music of songs removed from the website is removed from the phone too
+          await PlayerService.instance.cleanup(forLang, parsed.songs);
         }
       }
       if (forLang == lang) {
