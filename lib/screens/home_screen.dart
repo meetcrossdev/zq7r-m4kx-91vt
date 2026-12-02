@@ -121,15 +121,9 @@ class _Header extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white.withValues(alpha: .25)),
-                ),
-                child: const Icon(Icons.menu_book_rounded, color: Colors.white),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset('assets/icon.png', width: 46, height: 46, filterQuality: FilterQuality.medium),
               ),
               const SizedBox(width: 12),
               Expanded(
