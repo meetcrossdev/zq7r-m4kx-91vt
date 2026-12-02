@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'config.dart';
 import 'models.dart';
+import 'notifications.dart';
 
 class PlayerService extends ChangeNotifier {
   PlayerService._();
@@ -27,18 +29,70 @@ class PlayerService extends ChangeNotifier {
   /// true when the current song's mp3 is kept on the phone
   bool currentSaved = false;
 
+  /// Notifications allowed, so music may keep playing in the background.
+  bool backgroundAllowed = true;
+
+  /// true once Android's "Allow notifications?" popup was shown
+  bool askedForNotifications = false;
+
+  /// Called right after someone taps "Don't allow" (shows a message).
+  VoidCallback? onBackgroundDenied;
+
   Directory? _dir;
+  File? _stateFile;
   StreamSubscription<double>? _dlSub;
+
+  /// Background play is off and the person has already been asked.
+  bool get backgroundOff => !backgroundAllowed && askedForNotifications;
 
   Future<void> init(Directory base) async {
     final d = Directory('${base.path}/mp3');
     await d.create(recursive: true);
     _dir = d;
+    _stateFile = File('${base.path}/player.json');
+    try {
+      final j = jsonDecode(await _stateFile!.readAsString()) as Map<String, dynamic>;
+      askedForNotifications = j['askedForNotifications'] == true;
+    } catch (_) {}
+    backgroundAllowed = await Notifications.enabled();
     player.playerStateStream.listen((_) => notifyListeners());
     player.playbackEventStream.listen((_) {}, onError: (Object e, StackTrace _) {
       error = 'The music stopped. Please check your internet.';
       notifyListeners();
     });
+  }
+
+  /// Check again (e.g. after coming back from the phone's settings).
+  Future<void> refreshBackground() async {
+    final allowed = await Notifications.enabled();
+    if (allowed != backgroundAllowed) {
+      backgroundAllowed = allowed;
+      notifyListeners();
+    }
+  }
+
+  /// Ask once with Android's popup; after that, open the settings page.
+  Future<void> allowBackground() async {
+    if (!askedForNotifications) {
+      await _askOnce();
+    } else {
+      await Notifications.openSettings();
+    }
+  }
+
+  Future<void> _askOnce() async {
+    askedForNotifications = true;
+    try {
+      await _stateFile?.writeAsString(jsonEncode({'askedForNotifications': true}));
+    } catch (_) {}
+    backgroundAllowed = await Notifications.request();
+    notifyListeners();
+    if (!backgroundAllowed) onBackgroundDenied?.call();
+  }
+
+  /// The app was sent to the background or the screen was locked.
+  void appHidden() {
+    if (!backgroundAllowed && player.playing) player.pause();
   }
 
   bool isCurrent(String lang, String id) => current?.song.id == id && currentLang == lang;
@@ -60,6 +114,10 @@ class PlayerService extends ChangeNotifier {
     }
     final path = d.mp3Path;
     if (path == null || path.isEmpty) return;
+
+    // first song ever: ask for notifications (music controls + background play)
+    backgroundAllowed = await Notifications.enabled();
+    if (!backgroundAllowed && !askedForNotifications) await _askOnce();
 
     await _dlSub?.cancel();
     _dlSub = null;

@@ -80,6 +80,7 @@ class MoreScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const _Card(title: 'Background music', child: _BackgroundMusic()),
               const _Card(title: 'Music without internet', child: _SavedMusic()),
               _Card(
                 title: 'Lyrics text size',
@@ -213,6 +214,49 @@ class _SavedMusic extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+class _BackgroundMusic extends StatelessWidget {
+  const _BackgroundMusic();
+
+  @override
+  Widget build(BuildContext context) {
+    final ps = PlayerService.instance;
+    return ListenableBuilder(
+      listenable: ps,
+      builder: (context, _) {
+        final on = ps.backgroundAllowed;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          child: Row(
+            children: [
+              Icon(on ? Icons.check_circle_rounded : Icons.notifications_off_outlined,
+                  color: on ? const Color(0xFF2E9E5B) : NcColors.muted),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(on ? 'On' : 'Off', style: const TextStyle(fontWeight: FontWeight.w600, color: NcColors.ink)),
+                    Text(
+                      on
+                          ? 'Music keeps playing when the phone is locked, with controls on the lock screen.'
+                          : "Music won't play in the background unless you allow notifications.",
+                      style: const TextStyle(color: NcColors.muted, fontSize: 12.5, height: 1.35),
+                    ),
+                  ],
+                ),
+              ),
+              if (!on) ...[
+                const SizedBox(width: 8),
+                FilledButton(onPressed: ps.allowBackground, child: const Text('Allow')),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }

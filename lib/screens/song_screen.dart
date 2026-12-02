@@ -290,17 +290,28 @@ class _SongScreenState extends State<SongScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     _partLabel(parts),
                     const SizedBox(height: 2),
-                    Text(
-                      mine && _ps.error != null
-                          ? _ps.error!
-                          : saved
-                              ? '✓ Plays without internet'
-                              : 'Plays without internet after the first time',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: TextStyle(
-                          color: mine && _ps.error != null ? const Color(0xFFFFB4A8) : NcColors.lavender, fontSize: 11.5),
-                    ),
+                    if (mine && _ps.error != null)
+                      Text(_ps.error!,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(color: Color(0xFFFFB4A8), fontSize: 11.5))
+                    else if (_ps.backgroundOff)
+                      InkWell(
+                        onTap: _ps.allowBackground,
+                        child: const Text('Background play is off · Allow notifications',
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            style: TextStyle(
+                                color: NcColors.gold,
+                                fontSize: 11.5,
+                                decoration: TextDecoration.underline,
+                                decorationColor: NcColors.gold)),
+                      )
+                    else
+                      Text(saved ? '✓ Plays without internet' : 'Plays without internet after the first time',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          style: const TextStyle(color: NcColors.lavender, fontSize: 11.5)),
                   ]),
                 ),
                 IconButton(
