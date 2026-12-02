@@ -2,7 +2,7 @@ name: nepalichristiansongs
 description: "Nepali Christian Songs - lyrics, mp3 and slides that follow the music, with offline listening."
 publish_to: 'none'
 
-version: 0.1.0+1
+version: 0.2.0+1
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -10,6 +10,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  http: ^1.2.0
+  path_provider: ^2.1.0
 
 dev_dependencies:
   flutter_test:

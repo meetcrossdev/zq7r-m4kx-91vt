@@ -34,3 +34,7 @@ ios/Runner/GeneratedPluginRegistrant.*
 **/xcuserdata/
 
 .DS_Store
+
+# CI
+build-logs/
+report*.md
