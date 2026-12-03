@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Release builds remove resources that look unused. The notification icon is only
-     named from Dart code, so it must be kept explicitly or the music notification
-     cannot be shown. -->
+<!-- Release builds remove resources that look unused. The music notification uses
+     icons that are only looked up by name (our small icon and audio_service's
+     play / pause / stop / rewind buttons), so all drawables are kept. Without them
+     Android refuses the notification. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_music,@mipmap/ic_launcher" />
+    tools:keep="@drawable/*,@mipmap/*" />
