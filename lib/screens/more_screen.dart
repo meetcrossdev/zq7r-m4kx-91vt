@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../config.dart';
 import '../diagnostics.dart';
+import '../notifications.dart';
 import '../player.dart';
 import '../repository.dart';
 import '../theme.dart';
@@ -130,6 +132,31 @@ class MoreScreen extends StatelessWidget {
                         '${Diagnostics.playbackError == null ? '' : '\nPlayer error: ${Diagnostics.playbackError}'}',
                         style: const TextStyle(color: NcColors.muted, fontSize: 12, height: 1.4),
                       ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.bug_report_outlined),
+                        label: const Text('Copy diagnostics'),
+                        onPressed: () async {
+                          final android = await Notifications.diagnostics();
+                          final text = 'Test build #$kBuild\n'
+                              'Background player: ${Diagnostics.backgroundPlayer}\n'
+                              'Notification: ${Diagnostics.notificationState}\n'
+                              'Player error: ${Diagnostics.playbackError ?? '-'}\n'
+                              '$android';
+                          await Clipboard.setData(ClipboardData(text: text));
+                          if (!context.mounted) return;
+                          await showDialog<void>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: const Text('Copied'),
+                              content: SingleChildScrollView(
+                                child: SelectableText(text, style: const TextStyle(fontSize: 11)),
+                              ),
+                              actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
