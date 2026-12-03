@@ -125,6 +125,7 @@ class MoreScreen extends StatelessWidget {
                         builder: (context, _) => SelectableText(
                         'Background player: ${Diagnostics.backgroundPlayer}'
                         '\nNotifications allowed: ${PlayerService.instance.backgroundAllowed ? 'yes' : 'no'}'
+                        '\nNotification: ${Diagnostics.notificationState}'
                         '${Diagnostics.saveWhilePlaying == null ? '' : '\nSave while playing: ${Diagnostics.saveWhilePlaying}'}'
                         '${Diagnostics.playbackError == null ? '' : '\nPlayer error: ${Diagnostics.playbackError}'}',
                         style: const TextStyle(color: NcColors.muted, fontSize: 12, height: 1.4),
