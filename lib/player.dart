@@ -7,10 +7,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 
+import 'audio_handler.dart';
 import 'config.dart';
 import 'diagnostics.dart';
 import 'models.dart';
@@ -21,6 +22,14 @@ class PlayerService extends ChangeNotifier {
   static final PlayerService instance = PlayerService._();
 
   final AudioPlayer player = AudioPlayer();
+
+  /// Notification / lock-screen side (null if Android did not set it up).
+  NcsAudioHandler? handler;
+
+  void attachHandler(NcsAudioHandler h) {
+    handler = h;
+    h.onStopped = _clear;
+  }
 
   SongDetail? current;
   String? currentLang;
@@ -111,7 +120,7 @@ class PlayerService extends ChangeNotifier {
   Future<void> play(SongDetail d, String lang) async {
     if (isCurrent(lang, d.song.id) && !loadingSong && error == null) {
       if (player.processingState == ProcessingState.completed) await player.seek(Duration.zero);
-      unawaited(player.play());
+      unawaited(_start());
       return;
     }
     final path = d.mp3Path;
@@ -131,20 +140,20 @@ class PlayerService extends ChangeNotifier {
     currentSaved = file?.existsSync() ?? false;
     notifyListeners();
 
-    final tag = MediaItem(
+    handler?.showSong(MediaItem(
       id: '$lang/${d.song.id}',
       title: d.song.title,
       artist: d.song.credits.isNotEmpty ? d.song.credits : 'Nepali Christian Songs',
       album: d.song.code.isNotEmpty ? '${d.song.kind} ${d.song.number}' : 'Nepali Christian Songs',
-    );
+    ));
     try {
       final AudioSource source;
       if (currentSaved) {
-        source = AudioSource.file(file!.path, tag: tag);
+        source = AudioSource.file(file!.path);
       } else {
         final url = Uri.parse('$kSiteBase$path');
         if (file != null) {
-          final caching = LockCachingAudioSource(url, cacheFile: file, tag: tag);
+          final caching = LockCachingAudioSource(url, cacheFile: file);
           _dlSub = caching.downloadProgressStream.listen((p) {
             if (p >= 1.0 && !currentSaved && isCurrent(lang, d.song.id)) {
               currentSaved = true;
@@ -153,7 +162,7 @@ class PlayerService extends ChangeNotifier {
           }, onError: (Object _) {});
           source = caching;
         } else {
-          source = AudioSource.uri(url, tag: tag);
+          source = AudioSource.uri(url);
         }
       }
       try {
@@ -164,11 +173,11 @@ class PlayerService extends ChangeNotifier {
         // saving while playing did not work on this phone: just play it online
         await _dlSub?.cancel();
         _dlSub = null;
-        await player.setAudioSource(AudioSource.uri(Uri.parse('$kSiteBase$path'), tag: tag));
+        await player.setAudioSource(AudioSource.uri(Uri.parse('$kSiteBase$path')));
       }
       loadingSong = false;
       notifyListeners();
-      unawaited(player.play());
+      unawaited(_start());
     } catch (e) {
       Diagnostics.playbackError = '$e';
       loadingSong = false;
@@ -179,15 +188,26 @@ class PlayerService extends ChangeNotifier {
     }
   }
 
-  void pause() => player.pause();
+  /// Start playing (through the notification side when it is there).
+  Future<void> _start() => handler != null ? handler!.play() : player.play();
+
+  void pause() => handler != null ? handler!.pause() : player.pause();
 
   Future<void> seekSeconds(double s) => player.seek(Duration(milliseconds: (s * 1000).round()));
 
   /// Stop and hide the mini player.
   Future<void> stop() async {
-    await _dlSub?.cancel();
+    if (handler != null) {
+      await handler!.stop(); // also hides the notification, then calls _clear
+    } else {
+      await player.stop();
+      _clear();
+    }
+  }
+
+  void _clear() {
+    _dlSub?.cancel();
     _dlSub = null;
-    await player.stop();
     current = null;
     currentLang = null;
     error = null;

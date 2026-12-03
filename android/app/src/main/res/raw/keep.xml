@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds remove resources that look unused. The notification icon is only
+     named from Dart code, so it must be kept explicitly or the music notification
+     cannot be shown. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_music,@mipmap/ic_launcher" />

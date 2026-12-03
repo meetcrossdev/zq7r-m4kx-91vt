@@ -1,8 +1,9 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio/just_audio.dart' show ProcessingState;
-import 'package:just_audio_background/just_audio_background.dart';
 
+import 'audio_handler.dart';
 import 'diagnostics.dart';
 import 'notifications.dart';
 import 'player.dart';
@@ -29,30 +30,26 @@ Future<void> main() async {
   runApp(const NcsApp());
 }
 
-/// Music keeps playing with the screen off, with controls in the notification bar
-/// and on the lock screen. If the full setup fails, a simpler one is tried; what
-/// happened is shown in More > About.
+/// Music keeps playing with the screen off, with controls in the notification bar,
+/// the quick-settings player card and on the lock screen. The result is shown in
+/// More > About.
 Future<void> _initBackgroundAudio() async {
+  final ps = PlayerService.instance;
   try {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.audio',
-      androidNotificationChannelName: 'Music',
-      androidNotificationOngoing: true,
-      androidNotificationIcon: 'drawable/ic_stat_music',
+    final handler = await AudioService.init(
+      builder: () => NcsAudioHandler(ps.player),
+      config: const AudioServiceConfig(
+        androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.music',
+        androidNotificationChannelName: 'Music',
+        androidNotificationIcon: 'drawable/ic_stat_music',
+        androidNotificationOngoing: true,
+        androidStopForegroundOnPause: true,
+      ),
     ).timeout(const Duration(seconds: 12));
+    ps.attachHandler(handler);
     Diagnostics.backgroundPlayer = 'OK';
-    return;
   } catch (e) {
-    Diagnostics.backgroundPlayer = 'Setup 1 failed: $e';
-  }
-  try {
-    await JustAudioBackground.init(
-      androidNotificationChannelId: 'com.meetcross.nepalichristiansongs.music',
-      androidNotificationChannelName: 'Music',
-    ).timeout(const Duration(seconds: 12));
-    Diagnostics.backgroundPlayer += '\nSetup 2: OK';
-  } catch (e) {
-    Diagnostics.backgroundPlayer += '\nSetup 2 failed: $e';
+    Diagnostics.backgroundPlayer = 'failed: $e';
   }
 }
 

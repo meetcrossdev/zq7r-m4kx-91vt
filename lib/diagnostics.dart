@@ -11,4 +11,7 @@ class Diagnostics {
 
   /// Last error reported by the player while playing.
   static String? playbackError;
+
+  /// What the notification was last told (e.g. "ready, playing").
+  static String notificationState = '-';
 }
