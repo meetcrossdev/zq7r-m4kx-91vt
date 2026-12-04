@@ -22,6 +22,12 @@ class SongRepository extends ChangeNotifier {
   String lang = 'nepali';
   double textScale = 1.0;
 
+  /// Which lyrics lines to show: 'both', 'np' (नेपाली only) or 'ro' (English letters only).
+  String lyricsMode = 'both';
+
+  /// Lyrics screen view last used: 'slides' or 'all'.
+  String lyricsView = 'slides';
+
   Bundle? bundle;
   bool loading = true; // nothing to show yet
   bool syncing = false;
@@ -54,17 +60,34 @@ class SongRepository extends ChangeNotifier {
       if (l != null && kLanguages.contains(l)) lang = l;
       final t = j['textScale'];
       if (t is num) textScale = t.clamp(0.7, 1.8).toDouble();
+      final m = j['lyricsMode']?.toString();
+      if (m != null && kLyricsModes.containsKey(m)) lyricsMode = m;
+      if (j['lyricsView'] == 'all') lyricsView = 'all';
     } catch (_) {}
   }
 
   Future<void> _saveSettings() async {
     try {
-      await _settingsFile.writeAsString(jsonEncode({'lang': lang, 'textScale': textScale}));
+      await _settingsFile.writeAsString(jsonEncode(
+          {'lang': lang, 'textScale': textScale, 'lyricsMode': lyricsMode, 'lyricsView': lyricsView}));
     } catch (_) {}
   }
 
   Future<void> setTextScale(double v) async {
     textScale = v.clamp(0.7, 1.8).toDouble();
+    notifyListeners();
+    await _saveSettings();
+  }
+
+  Future<void> setLyricsMode(String m) async {
+    if (!kLyricsModes.containsKey(m) || m == lyricsMode) return;
+    lyricsMode = m;
+    notifyListeners();
+    await _saveSettings();
+  }
+
+  Future<void> setLyricsView(String v) async {
+    lyricsView = v == 'all' ? 'all' : 'slides';
     notifyListeners();
     await _saveSettings();
   }

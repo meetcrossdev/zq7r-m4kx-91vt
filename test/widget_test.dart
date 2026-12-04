@@ -33,4 +33,16 @@ void main() {
     expect(normaliseCode('C 5a'), 'c005a');
     expect(normaliseCode('hello'), isNull);
   });
+
+  test('lyrics display choice keeps the right lines, never empty', () {
+    final sec = SongSection(name: 'V1', label: 'Verse 1', type: 'lyrics', text: '', lines: const [
+      SongLine('np', 'नेपाली'),
+      SongLine('ro', 'nepali'),
+    ]);
+    expect(visibleLines(sec, 'np').map((l) => l.type), ['np']);
+    expect(visibleLines(sec, 'ro').map((l) => l.type), ['ro']);
+    expect(visibleLines(sec, 'both').length, 2);
+    final onlyNp = SongSection(name: 'C', label: 'Chorus', type: 'lyrics', text: '', lines: const [SongLine('np', 'हल्लेलूयाह')]);
+    expect(visibleLines(onlyNp, 'ro').length, 1, reason: 'falls back to what the song has');
+  });
 }
