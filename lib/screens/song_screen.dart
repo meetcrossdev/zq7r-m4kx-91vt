@@ -179,11 +179,6 @@ class _SongScreenState extends State<SongScreen> {
             ],
           ),
           actions: [
-            IconButton(
-              tooltip: _all ? 'Slides' : 'All lyrics',
-              icon: Icon(_all ? Icons.view_carousel_outlined : Icons.subject_rounded),
-              onPressed: _toggleView,
-            ),
             PopupMenuButton<String>(
               tooltip: 'Lyrics and text size',
               onSelected: _menu,
@@ -209,6 +204,7 @@ class _SongScreenState extends State<SongScreen> {
           decoration: const BoxDecoration(gradient: lyricsGradient),
           child: Column(
             children: [
+              _viewSwitch(),
               if (!_all)
                 // part buttons
                 SizedBox(
@@ -274,6 +270,50 @@ class _SongScreenState extends State<SongScreen> {
                 ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// [ Slides | All lyrics ] switch under the top bar; the current view is filled in.
+  Widget _viewSwitch() {
+    Widget tab(String label, IconData icon, bool selected) => Expanded(
+          child: Material(
+            color: selected ? NcColors.blue : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(11),
+              onTap: selected ? null : _toggleView,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 18, color: selected ? Colors.white : NcColors.sky),
+                    const SizedBox(width: 6),
+                    Text(label,
+                        style: TextStyle(
+                            color: selected ? Colors.white : NcColors.sky,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            tab('Slides', Icons.view_carousel_outlined, !_all),
+            tab('All lyrics', Icons.subject_rounded, _all),
+          ],
         ),
       ),
     );
