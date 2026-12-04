@@ -28,7 +28,6 @@ class MainActivity : AudioServiceActivity() {
                     openNotificationSettings()
                     result.success(null)
                 }
-                "diag" -> result.success(diagnostics())
                 else -> result.notImplemented()
             }
         }
@@ -78,39 +77,6 @@ class MainActivity : AudioServiceActivity() {
             } catch (ignored: Exception) {
             }
         }
-    }
-
-    /** Test builds: what Android itself says about the music notification, plus this app's log. */
-    private fun diagnostics(): String {
-        val sb = StringBuilder()
-        sb.append("Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}\n")
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                for (ch in nm.notificationChannels) sb.append("channel ${ch.id} importance=${ch.importance}\n")
-            }
-            if (Build.VERSION.SDK_INT >= 23) {
-                val active = nm.activeNotifications
-                sb.append("active notifications: ${active.size}\n")
-                for (n in active) {
-                    val ch = if (Build.VERSION.SDK_INT >= 26) n.notification.channelId else ""
-                    sb.append("  id=${n.id} channel=$ch ongoing=${n.isOngoing}\n")
-                }
-            }
-        } catch (e: Exception) {
-            sb.append("notification check failed: $e\n")
-        }
-        sb.append("icon ic_stat_music id=${resources.getIdentifier("ic_stat_music", "drawable", packageName)}\n")
-        try {
-            val p = Runtime.getRuntime().exec(arrayOf("logcat", "-d", "-t", "600", "--pid=${android.os.Process.myPid()}"))
-            val lines = p.inputStream.bufferedReader().readLines()
-            val words = listOf("udio", "otification", "xception", "oreground", "ryanheise", "MediaSession", "Error", "rror:", " E ", " W ")
-            sb.append("log:\n")
-            lines.filter { l -> words.any { l.contains(it) } }.takeLast(80).forEach { sb.append(it).append('\n') }
-        } catch (e: Exception) {
-            sb.append("log failed: $e\n")
-        }
-        return sb.toString()
     }
 
     companion object {
