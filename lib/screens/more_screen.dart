@@ -86,6 +86,28 @@ class MoreScreen extends StatelessWidget {
               const _Card(title: 'Background music', child: _BackgroundMusic()),
               const _Card(title: 'Music without internet', child: _SavedMusic()),
               _Card(
+                title: 'Lyrics shown',
+                child: RadioGroup<String>(
+                  groupValue: repo.lyricsMode,
+                  onChanged: (v) {
+                    if (v != null) repo.setLyricsMode(v);
+                  },
+                  child: Column(
+                    children: [
+                      for (final e in kLyricsModes.entries)
+                        RadioListTile<String>(value: e.key, title: Text(e.value), dense: true),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+                        child: Text(
+                          'English = Nepali words in English letters. You can also change this with the अ / A button on a song.',
+                          style: TextStyle(color: NcColors.muted, fontSize: 12.5, height: 1.35),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              _Card(
                 title: 'Lyrics text size',
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
