@@ -58,6 +58,18 @@ class SongLine {
   final String text;
 }
 
+/// Lines of a section for the chosen display: 'np' (नेपाली), 'ro' (English letters,
+/// with any English translation) or 'both'. Falls back to every line when the
+/// section has nothing for that choice, so the screen is never empty.
+List<SongLine> visibleLines(SongSection sec, String mode) {
+  if (mode == 'both') return sec.lines;
+  final keep = mode == 'np' ? const {'np', 'tx'} : const {'ro', 'en', 'tx'};
+  final want = mode == 'np' ? 'np' : 'ro';
+  final out = sec.lines.where((l) => keep.contains(l.type)).toList();
+  final hasMain = out.any((l) => l.type == want || (mode == 'ro' && l.type == 'en'));
+  return hasMain ? out : sec.lines;
+}
+
 class SongSection {
   SongSection({required this.name, required this.label, required this.type, required this.lines, required this.text});
 

@@ -1,34 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Sunrise colours (same as the website).
+/// Colours taken from the app icon: royal blue, deep navy and the gold of the light.
 class NcColors {
-  static const violet = Color(0xFF5B3FD6);
-  static const violetSoft = Color(0xFFEFEAFF);
-  static const deep = Color(0xFF16124A);
-  static const indigo = Color(0xFF2C2A84);
-  static const purple = Color(0xFF5A4FB0);
-  static const sunrise = Color(0xFFE9A77A);
-  static const gold = Color(0xFFFFCF8A);
-  static const lavender = Color(0xFFDCD8FF);
-  static const page = Color(0xFFEEF0FB);
-  static const ink = Color(0xFF1C1A3A);
-  static const muted = Color(0xFF6B6890);
-  static const line = Color(0xFFE6E3F3);
+  static const blue = Color(0xFF0057ED); // main colour (buttons, selected tab, highlights)
+  static const blueSoft = Color(0xFFE5EEFE);
+  static const deep = Color(0xFF0A1F66); // darkest navy
+  static const navy = Color(0xFF0B3BB8);
+  static const blueMid = Color(0xFF2F6FF2);
+  static const glow = Color(0xFFFFC56B); // faint gold light in the header corner
+  static const gold = Color(0xFFFFCF7A);
+  static const sky = Color(0xFFCFDFFF); // light text on dark blue
+  static const page = Color(0xFFEEF3FC);
+  static const ink = Color(0xFF0F1E3D);
+  static const muted = Color(0xFF5B6A8C);
+  static const line = Color(0xFFE1E8F5);
   static const mp3 = Color(0xFFE08A3C);
+  static const lyricsTop = Color(0xFF0B2F8F);
+  static const lyricsBg = Color(0xFF081F63);
+
+  // Older names, now pointing to the blues (used by some screens).
+  static const violet = blue;
+  static const violetSoft = blueSoft;
+  static const indigo = navy;
+  static const purple = blueMid;
+  static const lavender = sky;
+  static const sunrise = glow;
 }
 
 const headerGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [NcColors.deep, NcColors.indigo, NcColors.purple, NcColors.sunrise],
-  stops: [0, .55, .85, 1.25],
+  colors: [NcColors.deep, NcColors.navy, NcColors.blue, NcColors.glow],
+  stops: [0, .5, .88, 1.35],
 );
 
 const lyricsGradient = LinearGradient(
   begin: Alignment.topCenter,
   end: Alignment.bottomCenter,
-  colors: [Color(0xFF2A2370), Color(0xFF1D1650), Color(0xFF120E2E)],
+  colors: [NcColors.lyricsTop, NcColors.lyricsBg, Color(0xFF051235)],
 );
 
 /// white status-bar icons on the dark headers
@@ -39,13 +49,13 @@ const lightStatusBar = SystemUiOverlayStyle(
 );
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: NcColors.violet, surface: Colors.white);
+  final scheme = ColorScheme.fromSeed(seedColor: NcColors.blue, primary: NcColors.blue, surface: Colors.white);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: NcColors.page,
     appBarTheme: const AppBarTheme(
-      backgroundColor: NcColors.indigo,
+      backgroundColor: NcColors.navy,
       foregroundColor: Colors.white,
       systemOverlayStyle: lightStatusBar,
       elevation: 0,
@@ -53,17 +63,17 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: Colors.white,
-      indicatorColor: NcColors.violetSoft,
+      indicatorColor: NcColors.blueSoft,
       iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? NcColors.violet : NcColors.muted)),
+          (s) => IconThemeData(color: s.contains(WidgetState.selected) ? NcColors.blue : NcColors.muted)),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => TextStyle(
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-          color: s.contains(WidgetState.selected) ? NcColors.violet : NcColors.muted)),
+          color: s.contains(WidgetState.selected) ? NcColors.blue : NcColors.muted)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: Colors.white,
-      selectedColor: NcColors.violet,
+      selectedColor: NcColors.blue,
       side: const BorderSide(color: NcColors.line),
       labelStyle: const TextStyle(fontWeight: FontWeight.w600),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
