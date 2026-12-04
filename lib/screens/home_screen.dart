@@ -140,14 +140,14 @@ class _Header extends StatelessWidget {
                         style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
                     Text(
                       b == null ? 'नेपाली ख्रीष्टीय गीतहरू' : 'नेपाली ख्रीष्टीय गीतहरू · ${b.songs.length} songs · ${b.mp3Count} with mp3',
-                      style: const TextStyle(color: NcColors.lavender, fontSize: 12.5),
+                      style: const TextStyle(color: NcColors.sky, fontSize: 12.5),
                     ),
                   ],
                 ),
               ),
               if (repo.syncing)
                 const SizedBox(
-                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: NcColors.lavender)),
+                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: NcColors.sky)),
             ],
           ),
           const SizedBox(height: 18),
@@ -161,7 +161,7 @@ class _Header extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
                   children: [
-                    Icon(Icons.search, color: NcColors.violet),
+                    Icon(Icons.search, color: NcColors.blue),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text('Search songs, B011, C001, singer…',
@@ -200,7 +200,7 @@ class _QuickFilters extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
                 child: Column(
                   children: [
-                    Icon(icon, color: NcColors.violet),
+                    Icon(icon, color: NcColors.blue),
                     const SizedBox(height: 6),
                     Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: NcColors.ink)),
                     Text(sub, style: const TextStyle(fontSize: 11, color: NcColors.muted)),
@@ -248,7 +248,7 @@ class _FirstDownload extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(failed ? Icons.wifi_off_rounded : Icons.music_note_rounded, size: 48, color: NcColors.violet),
+          Icon(failed ? Icons.wifi_off_rounded : Icons.music_note_rounded, size: 48, color: NcColors.blue),
           const SizedBox(height: 14),
           Text(failed ? 'Could not load the songs' : 'Loading songs…',
               textAlign: TextAlign.center,

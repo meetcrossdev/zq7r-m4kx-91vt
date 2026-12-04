@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../config.dart';
-import '../diagnostics.dart';
-import '../notifications.dart';
 import '../player.dart';
 import '../repository.dart';
 import '../theme.dart';
@@ -51,7 +48,7 @@ class MoreScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        b == null ? 'Not downloaded yet.' : '${b.songs.length} songs with lyrics · ${b.mp3Count} have mp3',
+                        b == null ? 'Loading songs…' : '${b.songs.length} songs with lyrics · ${b.mp3Count} have mp3',
                         style: const TextStyle(fontWeight: FontWeight.w600, color: NcColors.ink),
                       ),
                       const SizedBox(height: 4),
@@ -142,44 +139,7 @@ class MoreScreen extends StatelessWidget {
                         style: TextStyle(color: NcColors.ink, height: 1.45),
                       ),
                       const SizedBox(height: 10),
-                      Text('Test build #$kBuild', style: const TextStyle(color: NcColors.muted, fontSize: 12.5)),
-                      const SizedBox(height: 8),
-                      ListenableBuilder(
-                        listenable: PlayerService.instance,
-                        builder: (context, _) => SelectableText(
-                        'Background player: ${Diagnostics.backgroundPlayer}'
-                        '\nNotifications allowed: ${PlayerService.instance.backgroundAllowed ? 'yes' : 'no'}'
-                        '\nNotification: ${Diagnostics.notificationState}'
-                        '${Diagnostics.saveWhilePlaying == null ? '' : '\nSave while playing: ${Diagnostics.saveWhilePlaying}'}'
-                        '${Diagnostics.playbackError == null ? '' : '\nPlayer error: ${Diagnostics.playbackError}'}',
-                        style: const TextStyle(color: NcColors.muted, fontSize: 12, height: 1.4),
-                      ),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.bug_report_outlined),
-                        label: const Text('Copy diagnostics'),
-                        onPressed: () async {
-                          final android = await Notifications.diagnostics();
-                          final text = 'Test build #$kBuild\n'
-                              'Background player: ${Diagnostics.backgroundPlayer}\n'
-                              'Notification: ${Diagnostics.notificationState}\n'
-                              'Player error: ${Diagnostics.playbackError ?? '-'}\n'
-                              '$android';
-                          await Clipboard.setData(ClipboardData(text: text));
-                          if (!context.mounted) return;
-                          await showDialog<void>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              title: const Text('Copied'),
-                              content: SingleChildScrollView(
-                                child: SelectableText(text, style: const TextStyle(fontSize: 11)),
-                              ),
-                              actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
-                            ),
-                          );
-                        },
-                      ),
+                      Text('Version $kAppVersion', style: const TextStyle(color: NcColors.muted, fontSize: 12.5)),
                     ],
                   ),
                 ),
