@@ -36,14 +36,4 @@ class Notifications {
       await _channel.invokeMethod<void>('settings');
     } catch (_) {}
   }
-
-  /// Test builds: Android's view of the music notification + this app's log.
-  static Future<String> diagnostics() async {
-    if (!Platform.isAndroid) return 'not Android';
-    try {
-      return await _channel.invokeMethod<String>('diag') ?? '';
-    } catch (e) {
-      return 'diagnostics failed: $e';
-    }
-  }
 }

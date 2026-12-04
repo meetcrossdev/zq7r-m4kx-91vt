@@ -1,7 +1,10 @@
 /// Values passed in by the GitHub build (--dart-define=...).
 library;
 
-/// Test build number.
+/// App version shown in More > About (keep the same as `version:` in pubspec.yaml).
+const String kAppVersion = '1.0.0';
+
+/// GitHub build number.
 const String kBuild = String.fromEnvironment('BUILD', defaultValue: 'dev');
 
 /// App key for the website API (GitHub secret NCS_API_KEY - never in the code).

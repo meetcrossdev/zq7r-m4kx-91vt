@@ -38,7 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
           return Column(
             children: [
               Container(
-                color: NcColors.indigo,
+                color: NcColors.navy,
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
                 child: Column(
                   children: [
@@ -69,7 +69,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         backgroundColor: WidgetStateProperty.resolveWith(
                             (s) => s.contains(WidgetState.selected) ? Colors.white : Colors.white.withValues(alpha: .12)),
                         foregroundColor: WidgetStateProperty.resolveWith(
-                            (s) => s.contains(WidgetState.selected) ? NcColors.violet : Colors.white),
+                            (s) => s.contains(WidgetState.selected) ? NcColors.blue : Colors.white),
                         side: WidgetStatePropertyAll(BorderSide(color: Colors.white.withValues(alpha: .3))),
                       ),
                     ),
@@ -124,8 +124,8 @@ class _Tips extends StatelessWidget {
             child: Row(children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: NcColors.violetSoft, borderRadius: BorderRadius.circular(7)),
-                child: Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w800, color: NcColors.violet)),
+                decoration: BoxDecoration(color: NcColors.blueSoft, borderRadius: BorderRadius.circular(7)),
+                child: Text(t.$1, style: const TextStyle(fontWeight: FontWeight.w800, color: NcColors.blue)),
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(t.$2, style: const TextStyle(color: NcColors.muted))),

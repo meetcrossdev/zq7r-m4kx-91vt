@@ -33,7 +33,7 @@ class _TopScreenState extends State<TopScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.wifi_off_rounded, size: 44, color: NcColors.violet),
+                    const Icon(Icons.wifi_off_rounded, size: 44, color: NcColors.blue),
                     const SizedBox(height: 10),
                     Text(repo.topError!, textAlign: TextAlign.center, style: const TextStyle(color: NcColors.muted)),
                     const SizedBox(height: 14),

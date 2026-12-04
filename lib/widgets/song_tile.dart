@@ -27,7 +27,7 @@ class SongTile extends StatelessWidget {
               SizedBox(
                 width: 34,
                 child: Text('#$rank',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: NcColors.violet, fontSize: 14)),
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: NcColors.blue, fontSize: 14)),
               ),
             _Badge(song: song),
             const SizedBox(width: 12),
@@ -84,13 +84,13 @@ class _Badge extends StatelessWidget {
       height: 46,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: hasCode ? NcColors.ink : NcColors.violetSoft,
+        color: hasCode ? NcColors.ink : NcColors.blueSoft,
         borderRadius: BorderRadius.circular(12),
       ),
       child: hasCode
           ? Text(song.code,
               style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5, letterSpacing: .2))
-          : const Icon(Icons.queue_music_rounded, color: NcColors.violet, size: 22),
+          : const Icon(Icons.queue_music_rounded, color: NcColors.blue, size: 22),
     );
   }
 }

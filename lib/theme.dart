@@ -8,7 +8,6 @@ class NcColors {
   static const deep = Color(0xFF0A1F66); // darkest navy
   static const navy = Color(0xFF0B3BB8);
   static const blueMid = Color(0xFF2F6FF2);
-  static const glow = Color(0xFFFFC56B); // faint gold light in the header corner
   static const gold = Color(0xFFFFCF7A);
   static const sky = Color(0xFFCFDFFF); // light text on dark blue
   static const page = Color(0xFFEEF3FC);
@@ -18,21 +17,13 @@ class NcColors {
   static const mp3 = Color(0xFFE08A3C);
   static const lyricsTop = Color(0xFF0B2F8F);
   static const lyricsBg = Color(0xFF081F63);
-
-  // Older names, now pointing to the blues (used by some screens).
-  static const violet = blue;
-  static const violetSoft = blueSoft;
-  static const indigo = navy;
-  static const purple = blueMid;
-  static const lavender = sky;
-  static const sunrise = glow;
 }
 
 const headerGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [NcColors.deep, NcColors.navy, NcColors.blue, NcColors.glow],
-  stops: [0, .5, .88, 1.35],
+  colors: [NcColors.deep, NcColors.navy, NcColors.blue],
+  stops: [0, .55, 1],
 );
 
 const lyricsGradient = LinearGradient(

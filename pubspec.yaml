@@ -2,7 +2,7 @@ name: nepalichristiansongs
 description: "Nepali Christian Songs - lyrics, mp3 and slides that follow the music, with offline listening."
 publish_to: 'none'
 
-version: 0.4.0+7
+version: 1.0.0+8
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
