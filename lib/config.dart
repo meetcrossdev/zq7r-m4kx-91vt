@@ -12,3 +12,10 @@ const String kSiteBase = String.fromEnvironment('API_BASE', defaultValue: 'https
 
 const List<String> kLanguages = ['nepali', 'english', 'hindi'];
 const Map<String, String> kLanguageNames = {'nepali': 'नेपाली  Nepali', 'english': 'English', 'hindi': 'हिन्दी  Hindi'};
+
+/// Lyrics display choices (English = Nepali words in English letters).
+const Map<String, String> kLyricsModes = {
+  'np': 'नेपाली only',
+  'both': 'नेपाली + English',
+  'ro': 'English only',
+};
